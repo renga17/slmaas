@@ -1,0 +1,329 @@
+{
+  "service": {
+    "name": "SLM Fine-Tuning Service",
+    "version": "2.0.0",
+    "output_dir": "./outputs",
+    "logs_dir": "./logs"
+  },
+
+  "task": {
+    "type": "binary",
+    "num_labels": 2,
+    "label_column": "label",
+    "labels": ["0", "1"]
+  },
+
+  "data_preparation": {
+    "raw_data_path": "/data/call_transcripts.csv",
+    "file_format": "csv",
+    "text_column": "text",
+    "output_column": "clean_text",
+    "date_column": "call_date",
+    "date_format": "%Y-%m-%d",
+    "generate_month_column": true,
+    "month_column": "call_month",
+    "osds_nltk_data_root": "/data/nltk_data",
+    "preprocessing": {
+      "lowercase": true,
+      "expand_contractions": true,
+      "remove_special_chars": true,
+      "remove_numbers": true,
+      "remove_extra_spaces": true
+    },
+    "remove_common_phrases": {
+      "enabled": true,
+      "phrases": [
+        "thank you for calling",
+        "how can i help you",
+        "have a great day",
+        "is there anything else"
+      ]
+    },
+    "remove_stopwords": {
+      "enabled": true,
+      "use_nltk": true
+    },
+    "remove_custom_stopwords": {
+      "enabled": true,
+      "words": ["um", "uh", "hmm", "okay", "yeah", "right"]
+    },
+    "remove_ngrams": {
+      "enabled": true,
+      "unwanted_trigrams": [
+        ["thank", "you", "sir"],
+        ["have", "nice", "day"]
+      ],
+      "unwanted_bigrams": [
+        ["hold", "please"],
+        ["one", "moment"]
+      ]
+    },
+    "remove_consecutive_duplicates": true,
+    "drop_empty_rows": true
+  },
+
+  "data_sampling": {
+    "strategy": "random",
+    "train_cutoff": 0.70,
+    "val_cutoff": 0.85,
+    "oot_cutoff": 1.0,
+    "date_column": "call_date",
+    "date_format": "%Y-%m-%d",
+    "month_column": "call_month",
+    "month_splits": {
+      "train": [1, 2, 3, 4, 5, 6, 7, 8],
+      "val":   [9, 10],
+      "oot":   [11, 12]
+    },
+    "random_seed": 42,
+    "check_class_balance": true,
+    "min_class_ratio": 0.10
+  },
+
+  "models": [
+    {
+      "id": "tinybert",
+      "name": "TinyBERT",
+      "model_path": "/models/tinybert",
+      "architecture": "bert",
+      "enabled": true,
+      "freeze_layers": {
+        "enabled": false,
+        "mode": "partial",
+        "freeze_until_layer": 2
+      },
+      "hyperparameters": {
+        "learning_rate": 2e-5,
+        "per_device_train_batch_size": 32,
+        "per_device_eval_batch_size": 64,
+        "num_train_epochs": 5,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "lr_scheduler_type": "linear",
+        "gradient_accumulation_steps": 1,
+        "early_stopping_patience": 3
+      }
+    },
+    {
+      "id": "bert_base",
+      "name": "BERT Base Uncased",
+      "model_path": "/models/bert-base-uncased",
+      "architecture": "bert",
+      "enabled": true,
+      "freeze_layers": {
+        "enabled": false,
+        "mode": "partial",
+        "freeze_until_layer": 6
+      },
+      "hyperparameters": {
+        "learning_rate": 2e-5,
+        "per_device_train_batch_size": 16,
+        "per_device_eval_batch_size": 32,
+        "num_train_epochs": 4,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "lr_scheduler_type": "linear",
+        "gradient_accumulation_steps": 2,
+        "early_stopping_patience": 3
+      }
+    },
+    {
+      "id": "distilbert",
+      "name": "DistilBERT Base Uncased",
+      "model_path": "/models/distilbert-base-uncased",
+      "architecture": "distilbert",
+      "enabled": true,
+      "freeze_layers": {
+        "enabled": false,
+        "mode": "partial",
+        "freeze_until_layer": 3
+      },
+      "hyperparameters": {
+        "learning_rate": 3e-5,
+        "per_device_train_batch_size": 32,
+        "per_device_eval_batch_size": 64,
+        "num_train_epochs": 4,
+        "warmup_ratio": 0.06,
+        "weight_decay": 0.01,
+        "lr_scheduler_type": "cosine",
+        "gradient_accumulation_steps": 1,
+        "early_stopping_patience": 3
+      }
+    },
+    {
+      "id": "roberta_base",
+      "name": "RoBERTa Base",
+      "model_path": "/models/roberta-base",
+      "architecture": "roberta",
+      "enabled": false,
+      "freeze_layers": {
+        "enabled": false,
+        "mode": "partial",
+        "freeze_until_layer": 6
+      },
+      "hyperparameters": {
+        "learning_rate": 2e-5,
+        "per_device_train_batch_size": 16,
+        "per_device_eval_batch_size": 32,
+        "num_train_epochs": 4,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "lr_scheduler_type": "linear",
+        "gradient_accumulation_steps": 2,
+        "early_stopping_patience": 3
+      }
+    },
+    {
+      "id": "roberta_large",
+      "name": "RoBERTa Large",
+      "model_path": "/models/roberta-large",
+      "architecture": "roberta",
+      "enabled": false,
+      "freeze_layers": {
+        "enabled": false,
+        "mode": "partial",
+        "freeze_until_layer": 12
+      },
+      "hyperparameters": {
+        "learning_rate": 1e-5,
+        "per_device_train_batch_size": 8,
+        "per_device_eval_batch_size": 16,
+        "num_train_epochs": 3,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "lr_scheduler_type": "linear",
+        "gradient_accumulation_steps": 4,
+        "early_stopping_patience": 3
+      }
+    },
+    {
+      "id": "electra_base",
+      "name": "ELECTRA Base Discriminator",
+      "model_path": "/models/electra-base-discriminator",
+      "architecture": "electra",
+      "enabled": false,
+      "freeze_layers": {
+        "enabled": false,
+        "mode": "partial",
+        "freeze_until_layer": 6
+      },
+      "hyperparameters": {
+        "learning_rate": 2e-5,
+        "per_device_train_batch_size": 32,
+        "per_device_eval_batch_size": 64,
+        "num_train_epochs": 4,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "lr_scheduler_type": "linear",
+        "gradient_accumulation_steps": 1,
+        "early_stopping_patience": 3
+      }
+    },
+    {
+      "id": "electra_large",
+      "name": "ELECTRA Large Discriminator",
+      "model_path": "/models/electra-large-discriminator",
+      "architecture": "electra",
+      "enabled": false,
+      "freeze_layers": {
+        "enabled": false,
+        "mode": "partial",
+        "freeze_until_layer": 12
+      },
+      "hyperparameters": {
+        "learning_rate": 1e-5,
+        "per_device_train_batch_size": 8,
+        "per_device_eval_batch_size": 16,
+        "num_train_epochs": 3,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "lr_scheduler_type": "linear",
+        "gradient_accumulation_steps": 4,
+        "early_stopping_patience": 3
+      }
+    }
+  ],
+
+  "hyperparameter_tuning": {
+    "enabled": true,
+    "mode": "default",
+    "range": {
+      "learning_rate": [1e-5, 2e-5, 3e-5, 5e-5],
+      "per_device_train_batch_size": [8, 16, 32],
+      "num_train_epochs": [3, 4, 5],
+      "warmup_ratio": [0.06, 0.1],
+      "weight_decay": [0.0, 0.01],
+      "lr_scheduler_type": ["linear", "cosine"]
+    },
+    "custom": {
+      "learning_rate": 2e-5,
+      "per_device_train_batch_size": 16,
+      "num_train_epochs": 4,
+      "warmup_ratio": 0.1,
+      "weight_decay": 0.01,
+      "lr_scheduler_type": "linear"
+    }
+  },
+
+  "peft_lora": {
+    "enabled": false,
+    "r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.1,
+    "bias": "none",
+    "target_modules": {
+      "bert":      ["query", "value"],
+      "distilbert":["q_lin", "v_lin"],
+      "roberta":   ["query", "value"],
+      "electra":   ["query", "value"]
+    }
+  },
+
+  "training": {
+    "max_length": 128,
+    "seed": 42,
+    "fp16": false,
+    "dataloader_num_workers": 0,
+    "save_strategy": "epoch",
+    "evaluation_strategy": "epoch",
+    "load_best_model_at_end": true,
+    "metric_for_best_model": "f1",
+    "greater_is_better": true,
+    "save_total_limit": 2,
+    "logging_steps": 10
+  },
+
+  "evaluation": {
+    "metrics": ["accuracy", "f1", "precision", "recall", "roc_auc"],
+    "average": "binary",
+    "splits": ["train", "val", "oot"],
+    "compute_confusion_matrix": true,
+    "primary_metric": "f1"
+  },
+
+  "post_training": {
+    "distillation": {
+      "enabled": false,
+      "student_model_path": "/models/tinybert",
+      "temperature": 4.0,
+      "alpha": 0.7,
+      "num_train_epochs": 3,
+      "learning_rate": 2e-5,
+      "per_device_train_batch_size": 32,
+      "max_length": 128
+    },
+    "quantization": {
+      "enabled": false,
+      "method": "dynamic",
+      "dtype": "qint8"
+    }
+  },
+
+  "inference": {
+    "model_dir": "./outputs/best_model",
+    "device": "cpu",
+    "max_length": 128,
+    "batch_size": 32,
+    "return_probabilities": true
+  }
+}
